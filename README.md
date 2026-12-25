@@ -1,8 +1,8 @@
 # Swing Coffee ☕
 
-一个纯静态的咖啡点单动画网站：选择一款咖啡，观看它按真实制作步骤在透明冷杯中完成 —— 落冰、注奶、注入浓缩、分层晕染、盖盖出品。
+咖啡点单动画网站：选一款咖啡，看它在透明冷杯里做出来 —— 落冰、注奶、注入浓缩、晕染分层、盖盖出品。
 
-无任何依赖，纯 HTML / CSS / JavaScript（SVG + requestAnimationFrame）。
+画面不是手绘动画，而是 GPU 流体模拟加路径追踪渲染出来的短片。网页本身是纯静态的 HTML / CSS / JavaScript，没有任何依赖，手机上也能流畅播放。
 
 ## 运行
 
@@ -16,20 +16,39 @@ python -m http.server 4316
 
 ## 四款饮品
 
-| 饮品 | 风格 | 制作流程 |
-| --- | --- | --- |
-| Vanilla silk · 香草丝绒拿铁 | 浓缩浮顶 + 香草籽 | 落冰 → 注奶 → 浓缩 → 晕染 → 盖平盖 |
-| Choco chips · 巧克力碎冰沙 | 挂壁酱 + 奶油拱盖 | 挂壁酱 → 满杯注入 → 奶油 → 撒碎 → 盖拱盖 |
-| Caramel cloud · 焦糖云朵玛奇朵 | 挂壁焦糖酱 | 挤酱 → 落冰 → 注奶 → 浓缩 → 晕染 → 盖平盖 |
-| Matcha mist · 抹茶轻雾拿铁 | 抹茶浮顶 + 抹茶粉 | 落冰 → 注奶 → 抹茶 → 晕染 → 盖平盖 |
+| 饮品 | 制作流程 |
+| --- | --- |
+| Vanilla silk · 香草丝绒拿铁 | 落冰 → 注奶（香草籽随奶流动）→ 浓缩 → 晕染 → 盖平盖 |
+| Choco chips · 巧克力碎冰沙 | 挂壁酱 → 注入沙冰 → 裱奶油 → 撒巧克力碎 → 盖拱盖 |
+| Caramel cloud · 焦糖云朵玛奇朵 | 挤焦糖酱 → 落冰 → 注奶 → 浓缩 → 晕染 → 盖平盖 |
+| Matcha mist · 抹茶轻雾拿铁 | 落冰 → 注奶 → 抹茶 → 晕染 → 筛抹茶粉 → 盖平盖 |
 
 ## 结构
 
-- `index.html` — 页面与主舞台 SVG（杯体、分层、盖子、水流）
-- `style.css` — 石纹光影背景、底部选择面板、胶囊按钮
-- `app.js` — 饮品配置（`DRINKS`）、卡片插画生成、分步动画状态机（时长见 `DUR`）
-- `design/` — 设计稿工作文件（杯型画板与分步分镜）
+- `index.html` / `style.css` / `app.js` — 页面、选单与播放流程
+- `assets/` — 每款四个文件：成片 `.mp4`、首帧 `-start.webp`、末帧 `-done.webp`、菜单图 `-card.webp`
+- `studio/` — 出片用的源代码（改画面才需要）
+- `design/` — 早期设计稿
 
-## 自定义
+## 重新出片
 
-在 `app.js` 顶部的 `DRINKS` 数组中增删口味：`layered` 类型走拿铁流程，`blended` 类型走冰沙流程；分层配色、挂壁酱、香草籽/抹茶粉等均为可选字段。
+需要 NVIDIA 显卡、Python 3.13 和 ffmpeg：
+
+```bash
+cd studio
+python -m venv .venv
+.venv/Scripts/pip install -r requirements.txt
+.venv/Scripts/python build.py            # 全部；或 build.py vanilla 只做一款
+```
+
+| 文件 | 内容 |
+| --- | --- |
+| `common.py` | 杯子尺寸、每款的配方：时间轴、注入量、流速、浮力、粘度 |
+| `fluid.py` | 三维自由液面求解器（Warp）：奶和浓缩按浓度混合，与冰块、杯壁相互作用 |
+| `ice.py` | 冰块刚体与浮力（MuJoCo） |
+| `film.py` | 挂壁酱的薄膜流动 |
+| `stage.py` | 布景、灯光、相机、杯子、盖子和材质（Blender Cycles） |
+| `render.py` | 逐帧组装：液体、冰、奶油、巧克力碎、冷凝水珠、落盖 |
+| `cards.py` / `build.py` | 菜单图 / 一键出片 |
+
+中间缓存约 4 GB，默认放在 `studio/cache`，可用环境变量 `SWING_CACHE` 改位置。

@@ -1,2 +1,5 @@
 .claude/
 design/swing-coffee-drinks.html
+studio/cache/
+studio/.venv/
+__pycache__/
